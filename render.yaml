@@ -1,0 +1,19 @@
+# Render blueprint — deploy the FastAPI backend on the Free plan.
+# Put at repo root, then Render Dashboard -> New -> Blueprint -> connect repo.
+services:
+  - type: web
+    name: egx-tracker-api
+    runtime: python
+    plan: free
+    region: frankfurt          # closest supported region to Egypt
+    rootDir: .
+    buildCommand: pip install -r api/requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: EGX_SHELL_ROB
+        value: "0"
+      - key: CORS_ORIGINS
+        value: "https://YOUR-FRONTEND.vercel.app"
+    healthCheckPath: /
