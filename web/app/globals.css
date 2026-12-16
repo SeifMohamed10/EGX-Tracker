@@ -9,6 +9,14 @@
   --amber: #f1c40f;
 }
 
+:root[data-theme='light'] {
+  --bg: #f5f6fa;
+  --panel: #ffffff;
+  --line: #d8dee9;
+  --text: #1a1d23;
+  --muted: #5c6674;
+}
+
 * {
   box-sizing: border-box;
   padding: 0;
@@ -372,11 +380,94 @@ mark {
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #f5f6fa;
     --panel: #ffffff;
     --line: #d8dee9;
     --text: #1a1d23;
     --muted: #5c6674;
   }
+}
+
+body {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
+}
+
+button:hover {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--panel));
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+select,
+input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.wt tbody tr,
+.ss-option,
+.chip {
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.wt tbody tr:hover {
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+}
+
+.chip:hover {
+  border-color: var(--green);
+}
+
+.theme-toggle {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+.nav a {
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.wrap > * {
+  animation: page-in 220ms ease both;
 }
