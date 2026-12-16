@@ -2,14 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import type { QuoteRow, SparkRow } from '@/lib/api'
-import {
-  addCustomSymbol,
-  deleteCustomSymbol,
-  getCustomSymbols,
-  getQuotes,
-  getSparks,
-  getUniverse,
-} from '@/lib/api'
+import { getQuotes, getSparks, getUniverse } from '@/lib/api'
+import { usePersistentState } from '@/lib/local'
 import StatusBanner from '@/components/StatusBanner'
 import StockSearch from '@/components/StockSearch'
 import WatchlistTable from '@/components/WatchlistTable'
@@ -20,7 +14,7 @@ export default function Home() {
   const [rows, setRows] = useState<QuoteRow[]>([])
   const [sparks, setSparks] = useState<Record<string, number[]>>({})
   const [offline, setOffline] = useState(false)
-  const [customs, setCustoms] = useState<string[]>([])
+  const [customs, setCustoms, storageReady] = usePersistentState<string[]>('egx.watchlist.v1', [])
   const [input, setInput] = useState('')
   const [msg, setMsg] = useState('')
   const [logos, setLogos] = useState<Record<string, string | null>>({})
@@ -41,22 +35,14 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
+    if (!storageReady) return
     let alive = true
     const load = async () => {
       const list = Array.from(new Set([...WATCHLIST, ...customs]))
-      const [cRes, qRes, sRes] = await Promise.allSettled([
-        getCustomSymbols(),
+      const [qRes, sRes] = await Promise.allSettled([
         getQuotes(list.join(',')),
         getSparks(list),
       ])
-      if (cRes.status === 'fulfilled') {
-        const syms = cRes.value.symbols ?? []
-        const merge = (prev: string[]) => {
-          const next = Array.from(new Set([...prev, ...syms]))
-          return next.join(',') === prev.join(',') ? prev : next
-        }
-        if (alive) setCustoms(merge)
-      }
       if (qRes.status === 'fulfilled') {
         if (!alive) return
         setRows((qRes.value.rows ?? []) as QuoteRow[])
@@ -78,7 +64,7 @@ export default function Home() {
       alive = false
       clearInterval(t)
     }
-  }, [customs])
+  }, [customs, storageReady])
 
   const addSymbol = async (raw: string) => {
     const sym = raw.trim().toUpperCase()
@@ -86,26 +72,30 @@ export default function Home() {
       setMsg('Enter a ticker first.')
       return
     }
+    if (customs.includes(sym) || WATCHLIST.includes(sym)) {
+      setMsg(`${sym} is already in your list.`)
+      return
+    }
     try {
-      const res = await addCustomSymbol(sym)
-      setMsg(res.message ?? 'Could not add symbol.')
-      if (res.added) {
-        setInput('')
-        setCustoms((prev) => (prev.includes(sym) ? prev : [...prev, sym]))
+      const quotes = await getQuotes(sym)
+      const row = (quotes.rows ?? []).find((r) =>
+        (r.ticker ?? r.symbol ?? '').toUpperCase().replace('EGX:', '') === sym,
+      )
+      if (!row || !Number.isFinite(row.close)) {
+        setMsg(`'${sym}' was not found on EGX. Check the symbol.`)
+        return
       }
+      setCustoms((prev) => (prev.includes(sym) ? prev : [...prev, sym]))
+      setInput('')
+      setMsg(`Added ${sym} — last ${row.close?.toFixed(2) ?? '-'} EGP. Saved in this browser.`)
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Could not add symbol.')
+      setMsg(e instanceof Error ? e.message : 'Could not check that symbol.')
     }
   }
 
-  const handleRemove = async (sym: string) => {
-    try {
-      await deleteCustomSymbol(sym)
-      setCustoms((prev) => prev.filter((s) => s !== sym))
-      setMsg('')
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Could not remove symbol.')
-    }
+  const handleRemove = (sym: string) => {
+    setCustoms((prev) => prev.filter((s) => s !== sym))
+    setMsg(`Removed ${sym}.`)
   }
 
   return (
@@ -126,7 +116,9 @@ export default function Home() {
           />
           <button className="btn" onClick={() => void addSymbol(input)}>Add</button>
         </div>
-        {msg ? <div className="hint">{msg}</div> : null}
+        <div className="hint">
+          {msg || 'Your watchlist is saved in this browser and survives refreshes.'}
+        </div>
         {customs.length > 0 ? (
           <div className="chips">
             {customs.map((s) => (
