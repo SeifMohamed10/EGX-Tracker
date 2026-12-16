@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react'
 import { PERIODS, getAnalysis, getSignals, type AnalysisData, type Period, type SignalsData } from '@/lib/api'
-
-const WATCH = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
+import StockSearch from '@/components/StockSearch'
 
 const card: CSSProperties = {
   background: 'var(--panel)',
@@ -65,7 +64,6 @@ export default function SignalsPage() {
     }
   }, [symbol, period])
 
-  const opts = WATCH.includes(symbol) ? WATCH : [symbol, ...WATCH]
   const verdict = ana?.verdict ?? null
   const tech = ana?.technical ?? null
   const news = ana?.news ?? null
@@ -77,16 +75,15 @@ export default function SignalsPage() {
       <h1>Signals</h1>
 
       <p className="ctl">
-        <label>
-          Symbol{' '}
-          <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-            {opts.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>{' '}
+        <span style={{ display: 'inline-block', minWidth: 220, verticalAlign: 'top' }}>
+          <span className="field-label">Symbol</span>
+          <StockSearch
+            value={symbol}
+            onSelect={setSymbol}
+            onEnter={(t) => setSymbol(t)}
+            placeholder="Company or ticker"
+          />
+        </span>{' '}
         <label>
           Period{' '}
           <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
