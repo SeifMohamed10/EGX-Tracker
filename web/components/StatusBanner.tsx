@@ -30,6 +30,7 @@ export default function StatusBanner() {
   const open = !!status?.is_open
   return (
     <div className={open ? 'banner open' : 'banner closed'}>
+      <span className="live-dot" aria-hidden="true" />
       {open ? 'OPEN' : 'CLOSED'}
       <span className="state">{status?.is_open === undefined ? ' connecting…' : (status?.state ?? '')}</span>
     </div>
