@@ -11,6 +11,12 @@ export type QuoteRow = {
   change?: number
   change_abs?: number
   volume?: number
+  open?: number
+  high?: number
+  low?: number
+  prev_close?: number
+  market_cap_basic?: number
+  currency?: string
 }
 
 export type SparkRow = {
