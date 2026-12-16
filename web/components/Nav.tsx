@@ -10,7 +10,6 @@ const LINKS = [
   { href: '/', label: 'Overview' },
   { href: '/chart', label: 'Chart' },
   { href: '/signals', label: 'Signals' },
-  { href: '/alerts', label: 'Alerts' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/backtest', label: 'Backtest' },
   { href: '/news', label: 'News' },
