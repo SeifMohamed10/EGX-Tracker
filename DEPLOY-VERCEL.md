@@ -1,40 +1,51 @@
-# EGX Tracker — Vercel + Render (free) deployment
+# EGX Tracker — 100% Vercel (free, no credit card needed)
 
-The Next.js site in `web/` is deployed to **Vercel Hobby** (free).
-The Python FastAPI backend in `api/` is deployed to a **Render free web service**.
+The Next.js site and the Python FastAPI API are deployed together in **one Vercel project**
+using Vercel Services (Beta, available on the free Hobby plan). No Render account and no
+credit card are required.
 
-## 1. Deploy the API on Render
+## Deploy
 
-- Render Dashboard → **New → Blueprint** → connect `SeifMohamed10/EGX-Tracker` → use `render.yaml`.
-- Or manually: **New → Web Service** → repo → Root Directory `.` → Runtime `Python` → Plan `Free` → Region `Frankfurt`.
-  - Build: `pip install -r api/requirements.txt`
-  - Start: `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
-- After it deploys, copy the URL (e.g. `https://egx-tracker-api.onrender.com`).
-- Set environment variable `CORS_ORIGINS` to your Vercel URL (no trailing slash, comma-separated if several).
+1. Go to <https://vercel.com/new> and sign in with GitHub.
+2. Import `SeifMohamed10/EGX-Tracker`.
+3. **Root Directory: leave it at the repository root** (the `vercel.json` is there).
+4. Framework preset: let Vercel auto-detect, or pick "Other" — `vercel.json` defines both builds.
+5. Click **Deploy**. No environment variables are required.
 
-## 2. Deploy the site on Vercel
+## What the configuration does
 
-- Vercel → **Add New → Project** → import `SeifMohamed10/EGX-Tracker`.
-- **Root Directory: `web`** (not the repository root).
-- Framework: Next.js (auto-detected). Build `npm run build`, install `npm ci`.
-- Environment variable: `API_ORIGIN` = your Render URL from step 1 (no trailing slash).
-  `web/next.config.ts` rewrites `/api/*` to that origin at build time.
-- Deploy. Every push to `main` redeploys both services.
+Root `vercel.json` declares two Vercel Services:
 
-## 3. Notes / caveats
+| Service | Root | What it is |
+|---|---|---|
+| `web` | `web/` | Next.js website (/, /chart, /signals, /alerts, /portfolio, /backtest, /news, /movers) |
+| `api` | `api/` | FastAPI backend, entrypoint `main:app` |
 
-- Next.js was upgraded to **16.5.2** — 16.4.2 had security advisories that stop `next build`.
-- The browser only calls same-origin `/api/*`; Vercel proxies those to the Render API.
-- Render free services **sleep after 15 minutes idle**; the first request after sleep may take ~1 minute.
-- SQLite data (positions, alerts, price history) is **ephemeral** on both hosts — it resets on redeploy.
-- `app.py` (Streamlit) is not part of this deployment.
-- Live prices come from scraped public endpoints: Mubasher may be geo-blocked from Render's
-  region, but `app.py`/`api` fall back to the TradingView scanner (verified working).
+Routing:
+- `/api/*` → FastAPI service
+- everything else → Next.js service
+
+The browser only calls same-origin `/api/*`, so there is **no CORS setup and no `API_ORIGIN`
+env var**. `web/next.config.ts` no longer has an external rewrite.
+
+## Notes / caveats
+
+- Hobby is free and needs **no card**. Vercel Functions on Hobby allow up to 300s duration —
+  plenty for these endpoints. Python bundle limit is 500 MB (our deps are well under it).
+- SQLite writes go to `/tmp/egx.db` on Vercel (`api/storage/db.py` detects `VERCEL=1`),
+  because serverless filesystems are read-only. **Data is ephemeral** and resets on redeploy.
+- Next.js is pinned to **16.5.2** (16.4.2 had security advisories that broke builds).
+- Live prices come from scraped endpoints: Mubasher commonly returns 401 outside Egypt,
+  but the code falls back to the TradingView scanner (verified working).
+- `app.py` (Streamlit) is not used by this deployment.
+- `render.yaml` remains in the repo only as an optional alternative if you later get a card.
 
 ## Local verification
 
 ```bash
-cd web
-npm ci
-API_ORIGIN=https://your-api.onrender.com npm run build
+# website
+cd web && npm ci && npm run build
+
+# api (self-contained copy of the Python packages lives in api/)
+cd api && pip install -r requirements.txt && uvicorn main:app --reload
 ```
