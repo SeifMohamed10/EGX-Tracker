@@ -11,6 +11,7 @@ const WATCH = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
 export default function Page() {
   const [symbol, setSymbol, storageReady] = usePersistentState<string>('egx.chart.symbol', 'COMI')
   const [typed, setTyped] = useState(symbol)
+  const [synced, setSynced] = useState(symbol)
   const [company, setCompany] = useState<{ name: string; logo: string | null } | null>(null)
   const [period, setPeriod] = useState<Period>('1y')
   const [ma20, setMa20] = useState(true)
@@ -19,9 +20,10 @@ export default function Page() {
   const [data, setData] = useState<HistoryData | null>(null)
   const [err, setErr] = useState('')
 
-  useEffect(() => {
+  if (symbol !== synced) {
+    setSynced(symbol)
     setTyped(symbol)
-  }, [symbol])
+  }
 
   useEffect(() => {
     let alive = true
