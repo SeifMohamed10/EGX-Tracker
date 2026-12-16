@@ -367,3 +367,36 @@ export const deleteCustomSymbol = async (symbol: string) => {
     throw new Error('failed to delete symbol')
   }
 }
+
+export type UniverseItem = {
+  ticker: string
+  description: string
+  logo: string | null
+}
+
+type UniverseResponse = {
+  count?: number
+  items?: UniverseItem[]
+}
+
+let universeCache: UniverseItem[] | null = null
+let universePromise: Promise<UniverseItem[]> | null = null
+
+// The universe changes rarely, so load it once per browser session and reuse it
+// for every autocomplete field. No request is made while the user types.
+export function getUniverse(): Promise<UniverseItem[]> {
+  if (universeCache) return Promise.resolve(universeCache)
+  if (!universePromise) {
+    universePromise = getJson<UniverseResponse>('/api/universe')
+      .then((data) => {
+        const items = Array.isArray(data.items) ? data.items : []
+        universeCache = items
+        return items
+      })
+      .catch((err) => {
+        universePromise = null
+        throw err
+      })
+  }
+  return universePromise
+}
