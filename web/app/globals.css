@@ -209,12 +209,47 @@ h1 {
   border-bottom: 1px solid var(--line);
 }
 
-.brand {
-  color: var(--text);
+.brand-link {
   text-decoration: none;
-  font-weight: 800;
+  display: inline-flex;
+  border-radius: 8px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
   font-size: 16px;
-  letter-spacing: 0.5px;
+  line-height: 1;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  transition: transform 200ms ease;
+}
+
+.brand-link:hover .brand-mark {
+  transform: translateY(-2px) rotate(-3deg);
+}
+
+.brand-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  letter-spacing: -0.3px;
+}
+
+.brand-text strong {
+  font-weight: 800;
+}
+
+.brand-text span {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
 }
 
 .navlinks {
@@ -470,4 +505,115 @@ input {
 
 .wrap > * {
   animation: page-in 220ms ease both;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+.chart-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chart-empty strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.chart-empty .chips {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.chart-empty .chip {
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .nav {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .navlinks {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .navlinks a {
+    white-space: nowrap;
+  }
+
+  .theme-toggle {
+    margin-left: auto;
+  }
+
+  .wrap,
+  .foot {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .stock-head {
+    flex-wrap: wrap;
+  }
+
+  .stock-head-price {
+    margin-left: 62px;
+    text-align: left;
+  }
+
+  .addsym .addrow {
+    flex-direction: column;
+  }
+
+  .addsym .addrow button {
+    align-self: flex-start;
+  }
+
+  .ch-bar > div:first-child {
+    width: 100% !important;
+  }
+
+  .foot {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand-text span {
+    display: none;
+  }
+
+  .wt {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
