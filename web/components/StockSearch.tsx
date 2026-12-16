@@ -55,6 +55,7 @@ export default function StockSearch({
   className = '',
 }: Props) {
   const [draft, setDraft] = useState(value)
+  const [synced, setSynced] = useState(value)
   const [items, setItems] = useState<UniverseItem[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [open, setOpen] = useState(false)
@@ -62,9 +63,11 @@ export default function StockSearch({
   const rootRef = useRef<HTMLDivElement>(null)
   const listId = useId()
 
-  useEffect(() => {
+  // Keep the input in step with an externally changed value (e.g. quick-pick).
+  if (value !== synced) {
+    setSynced(value)
     setDraft(value)
-  }, [value])
+  }
 
   useEffect(() => {
     let alive = true
@@ -102,9 +105,7 @@ export default function StockSearch({
   }, [items, q])
 
   // Highlight the best match so Enter behaves like picking the first result.
-  useEffect(() => {
-    setActive(matches.length ? 0 : -1)
-  }, [q, items.length])
+  const effectiveActive = active >= 0 && active < matches.length ? active : matches.length ? 0 : -1
 
   const choose = (item: UniverseItem) => {
     setDraft(item.ticker)
@@ -126,10 +127,10 @@ export default function StockSearch({
       e.preventDefault()
       setActive((i) => (i <= 0 ? -1 : i - 1))
     } else if (e.key === 'Enter') {
-      if (open && active >= 0 && matches[active]) {
+      if (open && effectiveActive >= 0 && matches[effectiveActive]) {
         e.preventDefault()
         e.stopPropagation()
-        choose(matches[active])
+        choose(matches[effectiveActive])
       } else {
         setOpen(false)
         if (onEnter && draft.trim()) {
@@ -154,6 +155,7 @@ export default function StockSearch({
           const text = e.target.value
           setDraft(text)
           onInput?.(text)
+          setActive(-1)
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
@@ -164,7 +166,7 @@ export default function StockSearch({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        aria-activedescendant={effectiveActive >= 0 ? `${listId}-${effectiveActive}` : undefined}
       />
       {open && q ? (
         <div className="ss-menu" id={listId} role="listbox">
@@ -180,8 +182,8 @@ export default function StockSearch({
               key={item.ticker}
               id={`${listId}-${i}`}
               role="option"
-              aria-selected={i === active}
-              className={`ss-option${i === active ? ' active' : ''}`}
+              aria-selected={i === effectiveActive}
+              className={`ss-option${i === effectiveActive ? ' active' : ''}`}
               onMouseDown={(e) => {
                 e.preventDefault()
                 choose(item)
