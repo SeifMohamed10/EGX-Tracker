@@ -2,18 +2,64 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
-  addPosition,
-  deletePosition,
   getAnalysis,
   getNews,
-  getPositions,
+  getQuotes,
   getRisk,
   type AnalysisData,
   type NewsData,
   type PositionsData,
   type RiskData,
 } from '@/lib/api'
+import { usePersistentState } from '@/lib/local'
 import StockSearch from '@/components/StockSearch'
+
+type LocalPosition = { id: number; symbol: string; qty: number; avg_cost: number }
+
+type QuoteLite = { close: number | null; change_abs: number | null }
+
+const nextId = (items: { id: number }[]) => items.reduce((max, item) => Math.max(max, item.id), 0) + 1
+
+function composePositions(positions: LocalPosition[], quotes: Record<string, QuoteLite>) {
+  let totalCost = 0
+  let totalValue = 0
+  let totalDay = 0
+  const rows = positions.map((p) => {
+    const sym = p.symbol.trim().toUpperCase()
+    const q = quotes[sym] ?? { close: null, change_abs: null }
+    const price = q.close ?? p.avg_cost
+    const dayChange = q.change_abs ?? 0
+    const cost = p.qty * p.avg_cost
+    const value = p.qty * price
+    const pnl = value - cost
+    const pnlPct = cost !== 0 ? (pnl / cost) * 100 : 0
+    const dayPnl = p.qty * dayChange
+    totalCost += cost
+    totalValue += value
+    totalDay += dayPnl
+    return {
+      id: p.id,
+      Symbol: sym,
+      Qty: p.qty,
+      'Avg Cost': p.avg_cost,
+      Last: price,
+      'Cost Basis': cost,
+      Value: value,
+      'P&L': pnl,
+      'P&L %': pnlPct,
+      'Day P&L': dayPnl,
+    }
+  })
+  return {
+    positions: rows,
+    totals: {
+      total_value: totalValue,
+      total_cost: totalCost,
+      total_pnl: totalValue - totalCost,
+      total_day_pnl: totalDay,
+    },
+  }
+}
 
 const card: CSSProperties = {
   background: 'var(--panel)',
@@ -76,8 +122,8 @@ export default function PortfolioPage() {
   const [nsym, setNsym] = useState('')
   const [nqty, setNqty] = useState('')
   const [navg, setNavg] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [delBusy, setDelBusy] = useState(false)
+  const busy = false
+  const [positions, setPositions, storageReady] = usePersistentState<LocalPosition[]>('egx.positions.v1', [])
 
   const rows = useMemo(() => data?.positions ?? [], [data])
   const totals = data?.totals ?? {}
@@ -137,10 +183,37 @@ export default function PortfolioPage() {
   }, [stops])
 
   useEffect(() => {
-    getPositions()
-      .then((d) => setData(d))
-      .catch((ex) => setErr(String((ex as Error).message ?? ex)))
-  }, [])
+    if (!storageReady) return
+    let alive = true
+    const syms = Array.from(
+      new Set(positions.map((p) => p.symbol.trim().toUpperCase()).filter(Boolean)),
+    )
+    if (!syms.length) {
+      setData({ positions: [], totals: {} })
+      return
+    }
+    getQuotes(syms.join(','))
+      .then((res) => {
+        if (!alive) return
+        const map: Record<string, QuoteLite> = {}
+        for (const r of res.rows ?? []) {
+          const key = (r.ticker ?? r.symbol ?? '').toUpperCase().replace('EGX:', '')
+          if (!key) continue
+          map[key] = {
+            close: typeof r.close === 'number' && Number.isFinite(r.close) ? r.close : null,
+            change_abs:
+              typeof r.change_abs === 'number' && Number.isFinite(r.change_abs) ? r.change_abs : null,
+          }
+        }
+        setData(composePositions(positions, map))
+      })
+      .catch(() => {
+        if (alive) setData(composePositions(positions, {}))
+      })
+    return () => {
+      alive = false
+    }
+  }, [positions, storageReady])
 
   useEffect(() => {
     if (!sel && rows.length && rows[0].Symbol) setSel(rows[0].Symbol)
@@ -177,37 +250,21 @@ export default function PortfolioPage() {
     if (entry === '' && typeof p === 'number') setEntry(String(p))
   }, [a, entry])
 
-  const submitPos = async () => {
+  const submitPos = () => {
     const q = Number(nqty)
     const c = Number(navg)
-    if (!nsym.trim() || !Number.isFinite(q) || q <= 0 || !Number.isFinite(c) || c <= 0) return
-    setBusy(true)
+    const sym = nsym.trim().toUpperCase().replace('EGX:', '')
+    if (!sym || !Number.isFinite(q) || q <= 0 || !Number.isFinite(c) || c <= 0) return
+    setPositions((prev) => [...prev, { id: nextId(prev), symbol: sym, qty: q, avg_cost: c }])
+    setNsym('')
+    setNqty('')
+    setNavg('')
     setErr('')
-    try {
-      await addPosition(nsym.trim(), q, c)
-      setNsym('')
-      setNqty('')
-      setNavg('')
-      setData(await getPositions())
-    } catch (ex) {
-      setErr(String((ex as Error).message ?? ex))
-    } finally {
-      setBusy(false)
-    }
   }
 
-  const del = async (id?: number) => {
+  const del = (id?: number) => {
     if (!id) return
-    setDelBusy(true)
-    setErr('')
-    try {
-      await deletePosition(id)
-      setData(await getPositions())
-    } catch (ex) {
-      setErr(String((ex as Error).message ?? ex))
-    } finally {
-      setDelBusy(false)
-    }
+    setPositions((prev) => prev.filter((p) => p.id !== id))
   }
 
   return (
@@ -279,10 +336,9 @@ export default function PortfolioPage() {
                 <td style={cell}>
                   <button
                     type="button"
-                    disabled={delBusy}
                     onClick={(e) => {
                       e.stopPropagation()
-                      void del(r.id)
+                      del(r.id)
                     }}
                     style={INPUT}
                   >
@@ -320,10 +376,11 @@ export default function PortfolioPage() {
             inputMode="decimal"
             style={{ ...INPUT, width: 120 }}
           />
-          <button type="button" disabled={busy} onClick={() => void submitPos()}>
+          <button type="button" disabled={busy} onClick={submitPos}>
             Add position
           </button>
         </div>
+        <p style={muted}>Positions are saved in this browser and survive refreshes.</p>
       </section>
 
       <section style={card}>
