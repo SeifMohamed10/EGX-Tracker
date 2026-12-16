@@ -86,7 +86,7 @@ export default function NewsPage() {
 
   return (
     <main>
-      <h1>📰 Market News</h1>
+      <h1>Market news</h1>
 
       <p className="off">
         Aggregated from Google News (EGX queries) and Daily News Egypt. Headline
@@ -99,7 +99,7 @@ export default function NewsPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="e.g. COMI, dividend, EGX30..."
+            placeholder="Search headlines — e.g. dividend, EGX30"
           />
         </label>
       </p>
