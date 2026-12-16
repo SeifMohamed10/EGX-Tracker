@@ -8,8 +8,10 @@ import {
   getCustomSymbols,
   getQuotes,
   getSparks,
+  getUniverse,
 } from '@/lib/api'
 import StatusBanner from '@/components/StatusBanner'
+import StockSearch from '@/components/StockSearch'
 import WatchlistTable from '@/components/WatchlistTable'
 
 const WATCHLIST = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
@@ -21,6 +23,22 @@ export default function Home() {
   const [customs, setCustoms] = useState<string[]>([])
   const [input, setInput] = useState('')
   const [msg, setMsg] = useState('')
+  const [logos, setLogos] = useState<Record<string, string | null>>({})
+
+  useEffect(() => {
+    let alive = true
+    getUniverse()
+      .then((items) => {
+        if (!alive) return
+        const map: Record<string, string | null> = {}
+        for (const item of items) map[item.ticker] = item.logo
+        setLogos(map)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -62,8 +80,8 @@ export default function Home() {
     }
   }, [customs])
 
-  const handleAdd = async () => {
-    const sym = input.trim().toUpperCase()
+  const addSymbol = async (raw: string) => {
+    const sym = raw.trim().toUpperCase()
     if (!sym) {
       setMsg('Enter a ticker first.')
       return
@@ -95,19 +113,18 @@ export default function Home() {
       <h1>EGX Watchlist</h1>
       <StatusBanner />
       {offline && <div className="off">Backend not reachable on /api</div>}
-      <WatchlistTable rows={rows} sparks={sparks} />
+      <WatchlistTable rows={rows} sparks={sparks} logos={logos} />
       <section className="addsym">
-        <h2>➕ Add stock</h2>
-        <div>
-          <input
+        <h2>Add to watchlist</h2>
+        <div className="addrow">
+          <StockSearch
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void handleAdd()
-            }}
-            placeholder="Add a ticker, e.g. HELIO"
+            onInput={setInput}
+            onSelect={(t) => void addSymbol(t)}
+            onEnter={(t) => void addSymbol(t)}
+            placeholder="Search company or ticker — e.g. Commercial International / COMI"
           />
-          <button onClick={() => void handleAdd()}>Add</button>
+          <button className="btn" onClick={() => void addSymbol(input)}>Add</button>
         </div>
         {msg ? <div className="hint">{msg}</div> : null}
         {customs.length > 0 ? (
