@@ -307,6 +307,7 @@ h1 {
 
 .stocksearch {
   position: relative;
+  z-index: 60;
   width: 100%;
 }
 
@@ -327,7 +328,7 @@ h1 {
 
 .ss-menu {
   position: absolute;
-  z-index: 40;
+  z-index: 80;
   top: calc(100% + 4px);
   left: 0;
   right: 0;
