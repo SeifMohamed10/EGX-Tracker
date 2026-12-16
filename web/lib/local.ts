@@ -1,42 +1,56 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useRef, useSyncExternalStore } from 'react'
 
-// User-owned data is kept in the browser. Vercel's serverless filesystem is
-// ephemeral, so anything written server-side disappears on the next cold start.
+const listeners = new Map<string, Set<() => void>>()
+
+function subscribe(key: string, callback: () => void) {
+  let set = listeners.get(key)
+  if (!set) {
+    set = new Set()
+    listeners.set(key, set)
+  }
+  set.add(callback)
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === key) callback()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    set?.delete(callback)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+function read<T>(key: string, initial: T): T {
+  try {
+    const raw = window.localStorage.getItem(key)
+    return raw === null ? initial : (JSON.parse(raw) as T)
+  } catch {
+    return initial
+  }
+}
+
 export function usePersistentState<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(initial)
-  const [ready, setReady] = useState(false)
+  const initialRef = useRef(initial)
+  const subscribeStore = useCallback((callback: () => void) => subscribe(key, callback), [key])
+  const getSnapshot = useCallback(() => read(key, initialRef.current), [key])
+  const getServerSnapshot = useCallback(() => initialRef.current, [])
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(key)
-      if (raw !== null) setValue(JSON.parse(raw) as T)
-    } catch {
-      // ignore corrupt or unavailable storage
-    }
-    setReady(true)
+  const value = useSyncExternalStore(subscribeStore, getSnapshot, getServerSnapshot)
 
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== key || e.newValue === null) return
+  const setValue = useCallback(
+    (next: T | ((prev: T) => T)) => {
+      const prev = read(key, initialRef.current)
+      const resolved = typeof next === 'function' ? (next as (p: T) => T)(prev) : next
       try {
-        setValue(JSON.parse(e.newValue) as T)
+        window.localStorage.setItem(key, JSON.stringify(resolved))
       } catch {
-        // ignore
+        // storage disabled or full - keep the in-memory snapshot on next read
       }
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [key])
+      listeners.get(key)?.forEach((callback) => callback())
+    },
+    [key],
+  )
 
-  useEffect(() => {
-    if (!ready) return
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value))
-    } catch {
-      // storage full or disabled - keep working in memory
-    }
-  }, [key, value, ready])
-
-  return [value, setValue, ready] as const
+  return [value, setValue, true] as const
 }
