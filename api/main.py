@@ -284,14 +284,16 @@ def api_history(symbol: str, request: Request):
     period = params.get("period", "1y")
     sym = symbol.strip().upper()
     hist = _get_price_history(sym, period, _symbol_name(sym, _universe_pack()["desc"]))
+    qdf = _quotes_df([sym])
+    quote = _quote_row(qdf, sym)
     if hist is None or hist.empty:
-        raise HTTPException(status_code=404, detail="no history")
+        # Some thinly traded names have no Yahoo history. Return an empty result
+        # with the live quote instead of a 404 so the UI can show a useful state.
+        return {"symbol": sym, "rows": [], "quote": quote}
     out = hist.reset_index()
     first = out.columns[0]
     out = out.rename(columns={first: "Date"})
     out["Date"] = pd.to_datetime(out["Date"]).dt.strftime("%Y-%m-%d")
-    qdf = _quotes_df([sym])
-    quote = _quote_row(qdf, sym)
     return {"symbol": sym, "rows": _clean(out), "quote": quote}
 
 
