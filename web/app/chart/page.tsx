@@ -356,11 +356,11 @@ export default function Page() {
 .stock-head-price strong { font-size: 22px; }
 .stock-head-price span { font-size: 13px; font-weight: 600; }
 .stock-head-price small { color: var(--muted); font-size: 11px; }
-.ch-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ch-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; position: relative; z-index: 30; }
 .ch-bar select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
 .ch-lab { color: var(--muted); font-size: 12px; display: inline-flex; gap: 5px; align-items: center; }
 .ch-meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
-.chart-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; overflow: hidden; }
+.chart-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; overflow: hidden; position: relative; z-index: 1; }
 `}</style>
     </div>
   )
