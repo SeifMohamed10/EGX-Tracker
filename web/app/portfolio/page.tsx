@@ -13,6 +13,7 @@ import {
   type PositionsData,
   type RiskData,
 } from '@/lib/api'
+import StockSearch from '@/components/StockSearch'
 
 const card: CSSProperties = {
   background: 'var(--panel)',
@@ -297,12 +298,14 @@ export default function PortfolioPage() {
 
       <section style={card}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <input
-            placeholder="Symbol"
-            value={nsym}
-            onChange={(e) => setNsym(e.target.value)}
-            style={{ ...INPUT, width: 120 }}
-          />
+          <div style={{ width: 200 }}>
+            <StockSearch
+              value={nsym}
+              onSelect={setNsym}
+              onEnter={(t) => setNsym(t)}
+              placeholder="Company or ticker"
+            />
+          </div>
           <input
             placeholder="Quantity"
             value={nqty}
@@ -324,7 +327,7 @@ export default function PortfolioPage() {
       </section>
 
       <section style={card}>
-        <h2>🛡 Risk tools</h2>
+        <h2>Risk tools</h2>
         <div style={{ ...GRID, gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
           <div>
             <div style={{ fontWeight: 600, marginBottom: 8 }}>Position size calculator</div>
@@ -396,7 +399,7 @@ export default function PortfolioPage() {
       </section>
 
       <section style={card}>
-        <h2>🔍 Keep or sell - position analyzer</h2>
+        <h2>Position analyzer</h2>
         {symbols.length === 0 ? (
           <p style={muted}>Add a position above first, then analyze it here.</p>
         ) : (
