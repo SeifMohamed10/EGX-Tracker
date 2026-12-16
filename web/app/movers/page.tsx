@@ -61,7 +61,7 @@ export default function MoversPage() {
 
   return (
     <main>
-      <h1>🏆 Market Movers</h1>
+      <h1>Market movers</h1>
       <p className="off">Top 10 by {name.toLowerCase()}</p>
       <p style={segWrap}>
         {['Gainers', 'Losers', 'Volume'].map((n) => (
