@@ -74,8 +74,8 @@ export default function SignalsPage() {
     <main>
       <h1>Signals</h1>
 
-      <p className="ctl">
-        <span style={{ display: 'inline-block', minWidth: 220, verticalAlign: 'top' }}>
+      <div className="ctl">
+        <div style={{ minWidth: 220, display: 'inline-block', verticalAlign: 'top' }}>
           <span className="field-label">Symbol</span>
           <StockSearch
             value={symbol}
@@ -83,7 +83,7 @@ export default function SignalsPage() {
             onEnter={(t) => setSymbol(t)}
             placeholder="Company or ticker"
           />
-        </span>{' '}
+        </div>{' '}
         <label>
           Period{' '}
           <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
@@ -94,7 +94,7 @@ export default function SignalsPage() {
             ))}
           </select>
         </label>
-      </p>
+      </div>
 
       {err ? <p className="off">Error: {err}</p> : null}
       {busy ? <p>Loading {symbol}…</p> : null}
