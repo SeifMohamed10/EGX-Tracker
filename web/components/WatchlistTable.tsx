@@ -39,9 +39,11 @@ function Spark({ data }: { data?: number[] }) {
 export default function WatchlistTable({
   rows,
   sparks,
+  logos = {},
 }: {
   rows: QuoteRow[]
   sparks: Record<string, number[]>
+  logos?: Record<string, string | null>
 }) {
   return (
     <table className="wt">
@@ -68,7 +70,17 @@ export default function WatchlistTable({
             const c = r.change ?? 0
             return (
               <tr key={key}>
-                <td className="tk">{key}</td>
+                <td className="tk">
+                  <span className="ss-logo wt-logo">
+                    {logos[key] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logos[key] as string} alt="" loading="lazy" />
+                    ) : (
+                      <span>{key.slice(0, 1)}</span>
+                    )}
+                  </span>
+                  {key}
+                </td>
                 <td className="nm">{r.name ?? ''}</td>
                 <td>{r.close != null ? r.close.toFixed(2) : '-'}</td>
                 <td className={c > 0 ? 'up' : c < 0 ? 'dn' : 'muted'}>
