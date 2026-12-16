@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { addAlert, deleteAlert, evaluateAlerts, getAlerts, getQuotes, type AlertsData, type AlertRow } from '@/lib/api'
+import StockSearch from '@/components/StockSearch'
 
 const WATCH = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
 
@@ -156,18 +157,17 @@ export default function AlertsPage() {
       {err ? <p style={muted}>{err}</p> : null}
 
       <section style={card}>
-        <h2>⏰ Create alert</h2>
+        <h2>New alert</h2>
         <span style={chip}>checked on every refresh</span>
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 8 }}>
             <div style={muted}>Symbol</div>
-            <select value={symbol} onChange={(e) => pickSymbol(e.target.value)}>
-              {WATCH.map((sym) => (
-                <option key={sym} value={sym}>
-                  {sym}
-                </option>
-              ))}
-            </select>
+            <StockSearch
+              value={symbol}
+              onSelect={(t) => pickSymbol(t)}
+              onEnter={(t) => pickSymbol(t)}
+              placeholder="Company or ticker"
+            />
           </div>
           <div style={{ marginBottom: 8 }}>
             <div style={muted}>Condition</div>
@@ -192,7 +192,7 @@ export default function AlertsPage() {
       </section>
 
       <section style={card}>
-        <h2>📡 Active alerts</h2>
+        <h2>Active alerts</h2>
         {active.length === 0 ? (
           <p style={muted}>No active alerts.</p>
         ) : (
@@ -201,7 +201,7 @@ export default function AlertsPage() {
               <div>
                 <b>{row.symbol}</b> - {kindLabel(row.kind)} <b>{String(row.target)}</b> ({currentTxt(row, quotes)})
                 <button style={{ marginLeft: 8 }} onClick={() => remove(row.id)}>
-                  🗑
+                  Remove
                 </button>
               </div>
               <div style={muted}>{row.note ? row.note : ' '}</div>
@@ -211,7 +211,7 @@ export default function AlertsPage() {
       </section>
 
       <section style={card}>
-        <h2>🕘 Triggered history</h2>
+        <h2>Alert history</h2>
         {triggered.length === 0 ? (
           <p style={muted}>Nothing triggered yet.</p>
         ) : (
