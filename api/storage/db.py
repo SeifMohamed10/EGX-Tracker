@@ -1,9 +1,15 @@
+import os
 import sqlite3
 from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path(__file__).resolve().parent.parent / "egx.db"
+# Serverless filesystems are read-only except /tmp. Vercel sets VERCEL=1.
+DB_PATH = (
+    Path(os.environ.get("EGX_DB_PATH", "/tmp/egx.db"))
+    if os.environ.get("VERCEL") == "1"
+    else Path(__file__).resolve().parent.parent / "egx.db"
+)
 
 _OHLCV_COLS = ["Date", "Open", "High", "Low", "Close", "Volume"]
 
