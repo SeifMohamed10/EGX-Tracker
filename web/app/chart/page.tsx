@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getHistory, PERIODS, type HistoryData, type Period } from '@/lib/api'
 import ChartCandles from '@/components/ChartCandles'
+import StockSearch from '@/components/StockSearch'
 
 const WATCH = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
 
@@ -67,13 +68,13 @@ export default function Page() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <input
+        <StockSearch
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') go(typed)
-          }}
-          placeholder="ticker"
+          onInput={setTyped}
+          onSelect={(t) => go(t)}
+          onEnter={(t) => go(t)}
+          placeholder="Company or ticker"
+          style={{ width: 220 }}
         />
         <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
           {PERIODS.map((p) => (
