@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { runBacktest, type BacktestData, type BtPoint, type BtStrategy } from '@/lib/api'
+import StockSearch from '@/components/StockSearch'
 
 const wrap: CSSProperties = { maxWidth: 900, margin: '0 auto' }
 
@@ -66,8 +67,6 @@ const fmtEq = (v: number | null | undefined) =>
 type WithValue = BtPoint & { value: number }
 
 const withValue = (p: BtPoint): p is WithValue => p.value != null
-
-const SYMBOLS = ['COMI', 'HRHO', 'ABUK', 'TMGH', 'SWDY', 'EAST', 'ETEL', 'AMOC']
 
 const STRATEGIES: Array<{ value: BtStrategy; label: string }> = [
   { value: 'sma_cross', label: 'SMA Crossover' },
@@ -145,23 +144,18 @@ export default function BacktestPage() {
 
   return (
     <div style={wrap}>
-      <h1>🧪 Backtest</h1>
+      <h1>Backtest strategy</h1>
 
       <div style={card}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           <div style={ctl}>
             <span style={muted}>Ticker</span>
-            <select
-              style={inputStyle()}
+            <StockSearch
               value={symbol}
-              onChange={(e) => setSymbol(e.target.value)}
-            >
-              {SYMBOLS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              onSelect={setSymbol}
+              onEnter={(t) => setSymbol(t)}
+              placeholder="Company or ticker"
+            />
           </div>
           <div style={ctl}>
             <span style={muted}>Strategy</span>
