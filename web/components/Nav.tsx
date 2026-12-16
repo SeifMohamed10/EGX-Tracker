@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { usePersistentState } from '@/lib/local'
+import Logo from '@/components/Logo'
 
 const LINKS = [
   { href: '/', label: 'Overview' },
@@ -26,7 +27,9 @@ export default function Nav() {
 
   return (
     <nav className="nav" aria-label="Main navigation">
-      <Link href="/" className="brand">EGX Tracker</Link>
+      <Link href="/" className="brand-link" aria-label="EGX Tracker home">
+        <Logo />
+      </Link>
       <div className="navlinks">
         {LINKS.map((link) => {
           const active = pathname === link.href
