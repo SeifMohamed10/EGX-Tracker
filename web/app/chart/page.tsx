@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getHistory, getUniverse, PERIODS, type HistoryData, type Period } from '@/lib/api'
+import { getHistory, getUniverse, PERIODS, type HistoryData, type Period, type UniverseItem } from '@/lib/api'
 import { usePersistentState } from '@/lib/local'
 import ChartCandles from '@/components/ChartCandles'
 import StockSearch from '@/components/StockSearch'
@@ -13,6 +13,7 @@ export default function Page() {
   const [typed, setTyped] = useState(symbol)
   const [synced, setSynced] = useState(symbol)
   const [company, setCompany] = useState<{ name: string; logo: string | null } | null>(null)
+  const [universeItems, setUniverseItems] = useState<UniverseItem[]>([])
   const [period, setPeriod] = useState<Period>('1y')
   const [ma20, setMa20] = useState(true)
   const [ma50, setMa50] = useState(false)
@@ -30,7 +31,10 @@ export default function Page() {
     getUniverse()
       .then((items) => {
         const hit = items.find((item) => item.ticker === symbol.replace(/^EGX:/, ''))
-        if (alive) setCompany(hit ? { name: hit.description, logo: hit.logo } : null)
+        if (alive) {
+          setUniverseItems(items)
+          setCompany(hit ? { name: hit.description, logo: hit.logo } : null)
+        }
       })
       .catch(() => {})
     return () => {
@@ -46,8 +50,8 @@ export default function Page() {
       .then((d) => {
         if (done) return
         if (!d.rows || d.rows.length === 0) {
-          setErr(`no history for ${s}`)
-          setData(null)
+          setData(d)
+          setErr('')
           return
         }
         setData(d)
@@ -63,11 +67,22 @@ export default function Page() {
     }
   }, [symbol, period, tick, storageReady])
 
+  const cleanSymbol = symbol.replace(/^EGX:/, '')
   const q = data?.quote
   const close = q?.close ?? (data?.rows.length ? data.rows[data.rows.length - 1].Close : null)
   const chg = q?.change ?? null
   const up = (chg ?? 0) >= 0
   const bars = data ? `${data.symbol} · ${period} · ${data.rows.length} bars` : ''
+  const firstWord = (company?.name ?? '').split(' ')[0].toLowerCase()
+  const suggestions = universeItems
+    .filter(
+      (item) =>
+        item.ticker !== cleanSymbol &&
+        (item.ticker.startsWith(cleanSymbol.slice(0, 3)) ||
+          (firstWord.length > 2 && item.description.toLowerCase().includes(firstWord))),
+    )
+    .slice(0, 5)
+  const suggestionList = suggestions.length ? suggestions.map((s) => s.ticker) : WATCH
 
   const go = (v: string) => {
     const s = v.trim().replace(/^EGX:/, '')
@@ -75,7 +90,6 @@ export default function Page() {
   }
   const opts = WATCH.includes(symbol) ? WATCH : [symbol, ...WATCH]
 
-  const cleanSymbol = symbol.replace(/^EGX:/, '')
   const changeText = chg != null ? `${up ? '+' : ''}${chg.toFixed(2)}%` : ''
 
   return (
@@ -142,7 +156,21 @@ export default function Page() {
       <div className="ch-meta">{bars}</div>
       {err ? <p className="off">{err}</p> : null}
       <div className="chart-panel">
-        {data ? <ChartCandles rows={data.rows} ma20={ma20} ma50={ma50} /> : null}
+        {data && data.rows.length === 0 ? (
+          <div className="chart-empty">
+            <strong>No history for {cleanSymbol} yet</strong>
+            <span>The live quote above still works. Try a related symbol:</span>
+            <div className="chips">
+              {suggestionList.map((ticker) => (
+                <span className="chip" key={ticker} onClick={() => go(ticker)}>
+                  {ticker}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : data ? (
+          <ChartCandles rows={data.rows} ma20={ma20} ma50={ma50} />
+        ) : null}
       </div>
       <style>{`
 .chart-page { max-width: 1100px; }
