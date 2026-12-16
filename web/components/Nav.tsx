@@ -1,7 +1,9 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { usePersistentState } from '@/lib/local'
 
 const LINKS = [
   { href: '/', label: 'Overview' },
@@ -16,6 +18,11 @@ const LINKS = [
 
 export default function Nav() {
   const pathname = usePathname()
+  const [theme, setTheme] = usePersistentState<'dark' | 'light'>('egx.theme.v1', 'dark')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   return (
     <nav className="nav" aria-label="Main navigation">
@@ -35,6 +42,15 @@ export default function Nav() {
           )
         })}
       </div>
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      >
+        {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+      </button>
     </nav>
   )
 }
